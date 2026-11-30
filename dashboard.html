@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>House Points Dashboard</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 40px auto; padding: 0 20px; }
+    table { width: 100%; border-collapse: collapse; margin-bottom: 25px; }
+    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; }
+    th { background-color: #f4f4f4; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; }
+    input, button { padding: 6px 10px; margin-right: 6px; }
+  </style>
+</head>
+<body>
+<div class="top-bar">
+  <h1>House Points Dashboard</h1>
+  <div>Logged in as <strong>{{USERNAME}}</strong> | <a href="/logout">Logout</a></div>
+</div>
+
+<h2>Submit Activity</h2>
+<form action="/submit" method="POST">
+  <input type="text" name="description" placeholder="Activity (e.g., House Cleanup)" required>
+  <input type="number" name="points" placeholder="Points" min="1" max="100" required>
+  <button type="submit">Submit Points</button>
+</form>
+
+<h2>Leaderboard</h2>
+<table>
+  <tr>
+    <th>Member</th>
+    <th>Approved Points</th>
+  </tr>
+  {{LEADERBOARD_ROWS}}
+</table>
+
+<h2>Activity Log</h2>
+<table>
+  <tr>
+    <th>Member</th>
+    <th>Activity</th>
+    <th>Points</th>
+    <th>Status</th>
+    <th>Action</th>
+  </tr>
+  {{ACTIVITY_ROWS}}
+</table>
+</body>
+</html>

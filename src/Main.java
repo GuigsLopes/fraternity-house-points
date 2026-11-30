@@ -17,6 +17,8 @@ public class Main {
             server.createContext("/login", controller::handleLogin);
             server.createContext("/logout", controller::handleLogout);
             server.createContext("/dashboard", controller::handleDashboard);
+            server.createContext("/submit", controller::handleSubmit);
+            server.createContext("/approve", controller::handleApprove);
 
             server.setExecutor(null);
             server.start();
@@ -26,4 +28,3 @@ public class Main {
         }
     }
 }
-

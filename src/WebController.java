@@ -5,6 +5,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class WebController {
@@ -65,11 +66,89 @@ public class WebController {
             return;
         }
 
-        // Temporary page to make sure the login is working.
-        String placeholderHtml = "<h2>Logged in as " + escapeHtml(username) + "</h2>"
-                + "<p>Dashboard coming next.</p>"
-                + "<a href='/logout'>Logout</a>";
-        sendHtmlResponse(exchange, placeholderHtml);
+        Database.User currentUser = database.findUserByUsername(username);
+        boolean isAdmin = currentUser != null && currentUser.isAdmin();
+        List<Database.Activity> activities = database.getAllActivities();
+
+        // Only adds up approved points so fake requests do not get accounted for.
+        Map<String, Integer> totals = new HashMap<>();
+        for (Database.Activity act : activities) {
+            if ("APPROVED".equals(act.status())) {
+                totals.put(act.username(), totals.getOrDefault(act.username(), 0) + act.points());
+            }
+        }
+
+        StringBuilder leaderboardHtml = new StringBuilder();
+        for (Map.Entry<String, Integer> entry : totals.entrySet()) {
+            leaderboardHtml.append("<tr><td>")
+                    .append(escapeHtml(entry.getKey()))
+                    .append("</td><td>")
+                    .append(entry.getValue())
+                    .append("</td></tr>");
+        }
+        if (leaderboardHtml.length() == 0) {
+            leaderboardHtml.append("<tr><td colspan='2'>No approved points yet.</td></tr>");
+        }
+
+        StringBuilder activityHtml = new StringBuilder();
+        for (Database.Activity act : activities) {
+            String actionCell = "-";
+            if (isAdmin && "PENDING".equals(act.status())) {
+                actionCell = "<form action='/approve' method='POST' style='margin:0;'>"
+                        + "<input type='hidden' name='id' value='" + escapeHtml(act.id()) + "'>"
+                        + "<button type='submit'>Approve</button></form>";
+            }
+
+            activityHtml.append("<tr>")
+                    .append("<td>").append(escapeHtml(act.username())).append("</td>")
+                    .append("<td>").append(escapeHtml(act.description())).append("</td>")
+                    .append("<td>").append(act.points()).append("</td>")
+                    .append("<td>").append(escapeHtml(act.status())).append("</td>")
+                    .append("<td>").append(actionCell).append("</td>")
+                    .append("</tr>");
+        }
+
+        String html = Files.readString(Paths.get("dashboard.html"))
+                .replace("{{USERNAME}}", escapeHtml(username))
+                .replace("{{LEADERBOARD_ROWS}}", leaderboardHtml.toString())
+                .replace("{{ACTIVITY_ROWS}}", activityHtml.toString());
+
+        sendHtmlResponse(exchange, html);
+    }
+
+    public void handleSubmit(HttpExchange exchange) throws IOException {
+        String username = sessionManager.getAuthenticatedUsername(exchange);
+        if (username == null) {
+            redirectTo(exchange, "/login");
+            return;
+        }
+
+        if ("POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+            Map<String, String> formFields = parseFormBody(exchange);
+            String description = formFields.getOrDefault("description", "").trim();
+            String pointsStr = formFields.getOrDefault("points", "0").trim();
+            int points = Integer.parseInt(pointsStr);
+
+            if (!description.isEmpty() && points > 0) {
+                database.addActivity(username, description, points);
+            }
+        }
+        redirectTo(exchange, "/dashboard");
+    }
+
+    public void handleApprove(HttpExchange exchange) throws IOException {
+        String username = sessionManager.getAuthenticatedUsername(exchange);
+        Database.User currentUser = username != null ? database.findUserByUsername(username) : null;
+
+        // Makes sure only admins can approve requests, so regular members do not try to approve their own points.
+        if (currentUser != null && currentUser.isAdmin() && "POST".equalsIgnoreCase(exchange.getRequestMethod())) {
+            Map<String, String> formFields = parseFormBody(exchange);
+            String id = formFields.get("id");
+            if (id != null) {
+                database.approveActivity(id);
+            }
+        }
+        redirectTo(exchange, "/dashboard");
     }
 
     private void renderLoginPage(HttpExchange exchange, String message) throws IOException {
@@ -106,7 +185,7 @@ public class WebController {
     }
 
     private String escapeHtml(String text) {
-        // Makes sure "<" and ">" are not read as HTML text.
+        // Makes sure "<" and ">" are not read as HTML text, so what a user types can't break the webpage.
         return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 }

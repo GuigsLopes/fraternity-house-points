@@ -31,7 +31,7 @@ public class SessionManager {
     }
 
     public String buildSetCookieHeader(String sessionToken) {
-        // Keeps the long cookie safe from other things reading it.
+        // Keeps the long cookie safe from other things reading it, so browser scripts can't read the login session.
         return COOKIE_NAME + "=" + sessionToken + "; Path=/; HttpOnly";
     }
 

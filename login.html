@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>House Points - Login</title>
+</head>
+<body>
+<h2>House Points Tracker</h2>
+<p style="color: red;">{{ERROR_MESSAGE}}</p>
+
+<form method="POST" action="/login">
+    <label>Username: <input type="text" name="username" required></label><br><br>
+    <label>Password: <input type="password" name="password" required></label><br><br>
+    <button type="submit" name="action" value="login">Log In</button>
+    <button type="submit" name="action" value="register">Register New Member</button>
+</form>
+
+<p><small>Default Admin Account: <b>admin</b> / <b>admin123</b></small></p>
+</body>
+</html>

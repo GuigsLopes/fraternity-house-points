@@ -2,6 +2,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.nio.file.StandardOpenOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -39,5 +40,23 @@ public class Database {
             }
         }
         return null;
+    }
+
+    public boolean registerMember(String username, String password) throws IOException {
+        String cleanUsername = sanitizeDelimiter(username.trim());
+        String cleanPassword = sanitizeDelimiter(password.trim());
+
+        if (cleanUsername.isEmpty() || cleanPassword.isEmpty() || findUserByUsername(cleanUsername) != null) {
+            return false;
+        }
+
+        String record = cleanUsername + "|" + cleanPassword + "|false" + System.lineSeparator();
+        Files.writeString(usersFile, record, StandardOpenOption.APPEND);
+        return true;
+    }
+
+    private String sanitizeDelimiter(String rawInput) {
+        // Changes the "|" so if a user inputs that it does not ruin the dividers in my text file.
+        return rawInput.replace("|", "/").replace("\n", " ").replace("\r", "");
     }
 }
